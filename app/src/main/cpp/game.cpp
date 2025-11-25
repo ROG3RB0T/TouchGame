@@ -48,7 +48,6 @@ Game::Game() : score(0), round(1), gameOver(false), baseSpeed(500.0f),
     rng.seed(seed);
     distAngle = std::uniform_real_distribution<float>(0, 2 * M_PI);
     distColor = std::uniform_real_distribution<float>(0.0f, 1.0f);
-    distDecoyCount = std::uniform_int_distribution<int>(1, 10);
     // Initialize with light gradient
     bgColorR1 = 0.9f;
     bgColorG1 = 0.9f;
@@ -187,7 +186,6 @@ void Game::resetCircle() {
         circle.y = distY(rng);
         circle.radius = circleRadius;
         circle.flashTimer = 0.0f;
-        circle.isDecoy = false; // All circles are valid targets
         circle.isMine = false;
         circle.blinkTimer = 0.0f;
         

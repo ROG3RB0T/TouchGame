@@ -32,7 +32,6 @@ struct Circle {
     float colorR;
     float colorG;
     float colorB;
-    bool isDecoy; // true = explodes, false = scores points
     float flashTimer; // for visual feedback on touch
     bool isMine; // true = mine that explodes all circles
     float blinkTimer; // for mine blinking effect
@@ -99,7 +98,6 @@ private:
     std::uniform_real_distribution<float> distY;
     std::uniform_real_distribution<float> distAngle;
     std::uniform_real_distribution<float> distColor;
-    std::uniform_int_distribution<int> distDecoyCount;
     
     // OpenGL resources
     GLuint shaderProgram;
