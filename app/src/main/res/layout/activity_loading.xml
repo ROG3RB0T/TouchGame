@@ -6,31 +6,37 @@
 
     <ImageView
         android:id="@+id/loadingImage"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:src="@drawable/loading_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_launcher"
         android:contentDescription="Loading screen"/>
 
     <ProgressBar
         android:id="@+id/progressBar"
-        android:layout_width="wrap_content"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/loadingImage"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="40dp"
-        android:indeterminateTint="#FF8C00"/>
+        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="100dp"
+        android:layout_marginLeft="40dp"
+        android:layout_marginRight="40dp"
+        android:progressTint="#FFFFFF"
+        android:progressBackgroundTint="#80FFFFFF"
+        android:max="100"
+        android:progress="0"/>
 
     <TextView
         android:id="@+id/loadingText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@id/progressBar"
+        android:layout_above="@id/progressBar"
         android:layout_centerHorizontal="true"
-        android:layout_marginTop="20dp"
+        android:layout_marginBottom="20dp"
         android:text="Loading..."
-        android:textSize="20sp"
-        android:textColor="#333333"
+        android:textSize="24sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"/>
 
 </RelativeLayout>

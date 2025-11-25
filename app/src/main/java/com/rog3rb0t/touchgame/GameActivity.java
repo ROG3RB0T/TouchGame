@@ -73,6 +73,18 @@ public class GameActivity extends Activity {
         );
         gameView.setLayoutParams(gameParams);
         
+        // Banner ad container - reserves space even if ad doesn't load
+        LinearLayout bannerContainer = new LinearLayout(this);
+        bannerContainer.setOrientation(LinearLayout.VERTICAL);
+        bannerContainer.setGravity(Gravity.CENTER);
+        // Convert 50dp to pixels for banner height
+        int bannerHeightPx = (int) (50 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams containerParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            bannerHeightPx
+        );
+        bannerContainer.setLayoutParams(containerParams);
+        
         // Banner ad at the bottom
         bannerAdView = new AdView(this);
         bannerAdView.setAdSize(AdSize.BANNER);
@@ -84,9 +96,11 @@ public class GameActivity extends Activity {
         );
         bannerAdView.setLayoutParams(adParams);
         
+        bannerContainer.addView(bannerAdView);
+        
         layout.addView(infoLayout);
         layout.addView(gameView);
-        layout.addView(bannerAdView);
+        layout.addView(bannerContainer);
         
         setContentView(layout);
         
@@ -106,9 +120,9 @@ public class GameActivity extends Activity {
         
         // Show game instructions for 10 seconds
         final Toast toast = Toast.makeText(this, 
-            "Tap the moving circle to score points!\n" +
-            "Score = 10 + round number\n" +
-            "Circle gets smaller and faster each round!", 
+            "Tap the moving balls to score points!\n" +
+            "Score = 10 + level number\n" +
+            "Balls get smaller and faster each level!", 
             Toast.LENGTH_LONG);
         toast.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 120);
         toast.show();

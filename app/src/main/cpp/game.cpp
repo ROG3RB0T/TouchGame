@@ -180,6 +180,7 @@ void Game::resetCircle() {
     }
     
     // Create all circles
+    bool mineCreated = false;
     for (int i = 0; i < totalCircles; i++) {
         Circle circle;
         circle.x = distX(rng);
@@ -187,25 +188,52 @@ void Game::resetCircle() {
         circle.radius = circleRadius;
         circle.flashTimer = 0.0f;
         circle.isDecoy = false; // All circles are valid targets
+        circle.isMine = false;
+        circle.blinkTimer = 0.0f;
         
-        // Generate contrasting circle color (dark if bg is bright, bright if bg is dark)
-        if (avgBrightness > 0.5f) {
-            // Dark circle for bright background
-            circle.colorR = distColor(rng) * 0.4f;
-            circle.colorG = distColor(rng) * 0.4f;
-            circle.colorB = distColor(rng) * 0.4f;
+        // Random chance to create a mine after level 11 (only one per level)
+        // Skip if mine was shown in last level
+        // Chance varies: 15-45% randomly each level
+        int mineChance = 15 + (rand() % 31); // 15-45%
+        if (round > 11 && !mineCreated && !mineInLastLevel && i > 0 && (rand() % 100) < mineChance) {
+            circle.isMine = true;
+            mineCreated = true;
+            mineInLastLevel = true; // Mark that mine appeared this level
+            circle.colorR = 0.0f; // Start as black
+            circle.colorG = 0.0f;
+            circle.colorB = 0.0f;
+            LOGI("Mine created at level %d!", round);
         } else {
-            // Bright circle for dark background
-            circle.colorR = distColor(rng) * 0.4f + 0.6f;
-            circle.colorG = distColor(rng) * 0.4f + 0.6f;
-            circle.colorB = distColor(rng) * 0.4f + 0.6f;
+            // Generate contrasting circle color (dark if bg is bright, bright if bg is dark)
+            if (avgBrightness > 0.5f) {
+                // Dark circle for bright background
+                circle.colorR = distColor(rng) * 0.4f;
+                circle.colorG = distColor(rng) * 0.4f;
+                circle.colorB = distColor(rng) * 0.4f;
+            } else {
+                // Bright circle for dark background
+                circle.colorR = distColor(rng) * 0.4f + 0.6f;
+                circle.colorG = distColor(rng) * 0.4f + 0.6f;
+                circle.colorB = distColor(rng) * 0.4f + 0.6f;
+            }
         }
         
         float angle = distAngle(rng);
         circle.velocityX = cos(angle) * speed;
         circle.velocityY = sin(angle) * speed;
         
+        // Make mine 50% slower than normal circles
+        if (circle.isMine) {
+            circle.velocityX *= 0.5f;
+            circle.velocityY *= 0.5f;
+        }
+        
         circles.push_back(circle);
+    }
+    
+    // If no mine was created this level, reset the flag for next level
+    if (!mineCreated) {
+        mineInLastLevel = false;
     }
     
     LOGI("Circle reset: %d circles, radius=%.1f, speed=%.1f, round=%d", 
@@ -224,6 +252,27 @@ void Game::update(float deltaTime) {
         // Update flash timer for visual feedback
         if (circle.flashTimer > 0.0f) {
             circle.flashTimer -= deltaTime;
+        }
+        
+        // Handle mine blinking (black to red, 0.5 second cycle)
+        if (circle.isMine) {
+            circle.blinkTimer += deltaTime;
+            if (circle.blinkTimer >= 0.5f) {
+                circle.blinkTimer = 0.0f;
+            }
+            // Smoothly transition between black and red
+            float blinkPhase = circle.blinkTimer / 0.5f; // 0.0 to 1.0
+            if (blinkPhase < 0.5f) {
+                // Black to red (first half)
+                circle.colorR = blinkPhase * 2.0f; // 0.0 to 1.0
+                circle.colorG = 0.0f;
+                circle.colorB = 0.0f;
+            } else {
+                // Red to black (second half)
+                circle.colorR = 2.0f - (blinkPhase * 2.0f); // 1.0 to 0.0
+                circle.colorG = 0.0f;
+                circle.colorB = 0.0f;
+            }
         }
         
         // Bounce off walls
@@ -543,6 +592,30 @@ bool Game::handleTouch(float touchX, float touchY) {
     // Check all circles for collision
     for (size_t i = 0; i < circles.size(); i++) {
         if (checkCollision(touchX, touchY, circles[i])) {
+            // Check if this is a mine
+            if (circles[i].isMine) {
+                LOGI("Mine hit! Exploding all balls!");
+                
+                // Show toast message for mine
+                if (toastCallback) {
+                    toastCallback("MINE! All balls exploded!");
+                }
+                
+                // Create explosions for all circles
+                for (const auto& circle : circles) {
+                    createExplosion(circle.x, circle.y, circle.radius,
+                                  circle.colorR, circle.colorG, circle.colorB);
+                }
+                
+                // Clear all circles and advance to next level
+                circles.clear();
+                round++;
+                LOGI("Level complete after mine! Advancing to round %d", round);
+                resetCircle();
+                
+                return true;
+            }
+            
             // Trigger visual flash feedback
             circles[i].flashTimer = 0.15f; // 150ms flash
             
@@ -563,12 +636,12 @@ bool Game::handleTouch(float touchX, float touchY) {
             if (circles.empty()) {
                 // Level complete - advance to next round
                 round++;
-                LOGI("Level complete! Advancing to round %d", round);
+                LOGI("Level complete! Advancing to level %d", round);
                 
                 // Show toast message
                 if (toastCallback) {
                     char message[100];
-                    snprintf(message, sizeof(message), "Level complete! Advancing to round %d", round);
+                    snprintf(message, sizeof(message), "Level complete! Advancing to level %d", round);
                     toastCallback(message);
                 }
                 
@@ -597,6 +670,7 @@ void Game::reset() {
     score = 0;
     round = 1;
     gameOver = false;
+    mineInLastLevel = false;
     resetCircle();
     LOGI("Game reset");
 }

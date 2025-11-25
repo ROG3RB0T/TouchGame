@@ -34,6 +34,8 @@ struct Circle {
     float colorB;
     bool isDecoy; // true = explodes, false = scores points
     float flashTimer; // for visual feedback on touch
+    bool isMine; // true = mine that explodes all circles
+    float blinkTimer; // for mine blinking effect
 };
 
 class Game {
@@ -85,6 +87,7 @@ private:
     int score;
     int round;
     bool gameOver;
+    bool mineInLastLevel; // Track if mine appeared in previous level
     
     // Screen dimensions
     int screenWidth;

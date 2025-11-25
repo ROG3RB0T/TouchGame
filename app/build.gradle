@@ -17,8 +17,8 @@ android {
         applicationId "com.rog3rb0t.touchgame"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
 
         // Load AdMob IDs from local.properties
         manifestPlaceholders = [
@@ -27,6 +27,16 @@ android {
         
         buildConfigField "String", "ADMOB_BANNER_AD_UNIT_ID", "\"${localProperties.getProperty('ADMOB_BANNER_AD_UNIT_ID', 'ca-app-pub-3940256099942544/6300978111')}\""
         buildConfigField "String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"${localProperties.getProperty('ADMOB_INTERSTITIAL_AD_UNIT_ID', 'ca-app-pub-3940256099942544/1033173712')}\""
+
+        // Load Welcome Screen texts from local.properties
+        buildConfigField "String", "WELCOME_TITLE", "\"${localProperties.getProperty('WELCOME_TITLE', 'Touch Game')}\""
+        buildConfigField "String", "WELCOME_INSTRUCTION_1", "\"${localProperties.getProperty('WELCOME_INSTRUCTION_1', '🎯 Tap the colorful balls to score points')}\""
+        buildConfigField "String", "WELCOME_INSTRUCTION_2", "\"${localProperties.getProperty('WELCOME_INSTRUCTION_2', '⚡ Each level increases the speed')}\""
+        buildConfigField "String", "WELCOME_INSTRUCTION_3", "\"${localProperties.getProperty('WELCOME_INSTRUCTION_3', '💣 Watch out for black mines (they blink red)')}\""
+        buildConfigField "String", "WELCOME_INSTRUCTION_4", "\"${localProperties.getProperty('WELCOME_INSTRUCTION_4', '💥 Tap mines to explode all circles and advance')}\""
+        buildConfigField "String", "WELCOME_INSTRUCTION_5", "\"${localProperties.getProperty('WELCOME_INSTRUCTION_5', '🎁 Bonus points increase with each level')}\""
+        buildConfigField "String", "WELCOME_INSTRUCTION_6", "\"${localProperties.getProperty('WELCOME_INSTRUCTION_6', '🏆 Reach 25 points to win!')}\""
+        buildConfigField "String", "WELCOME_BUTTON_TEXT", "\"${localProperties.getProperty('WELCOME_BUTTON_TEXT', 'Start')}\""
 
         externalNativeBuild {
             cmake {

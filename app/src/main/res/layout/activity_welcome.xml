@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    android:fillViewport="true">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="30dp">
+
+        <TextView
+            android:id="@+id/welcomeTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="40dp"
+            android:text="Touch Game"
+            android:textSize="36sp"
+            android:textColor="#FF8C00"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"/>
+
+        <TextView
+            android:id="@+id/gameDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/welcomeTitle"
+            android:layout_marginTop="40dp"
+            android:text="How to Play:"
+            android:textSize="24sp"
+            android:textColor="#333333"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"/>
+
+        <TextView
+            android:id="@+id/instruction1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/gameDescription"
+            android:layout_marginTop="20dp"
+            android:text="🎯 Tap the colorful balls to score points"
+            android:textSize="18sp"
+            android:textColor="#555555"
+            android:lineSpacingExtra="4dp"/>
+
+        <TextView
+            android:id="@+id/instruction2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/instruction1"
+            android:layout_marginTop="15dp"
+            android:text="⚡ Each level increases the speed"
+            android:textSize="18sp"
+            android:textColor="#555555"
+            android:lineSpacingExtra="4dp"/>
+
+        <TextView
+            android:id="@+id/instruction3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/instruction2"
+            android:layout_marginTop="15dp"
+            android:text="💣 Watch out for black mines (they blink red)"
+            android:textSize="18sp"
+            android:textColor="#555555"
+            android:lineSpacingExtra="4dp"/>
+
+        <TextView
+            android:id="@+id/instruction4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/instruction3"
+            android:layout_marginTop="15dp"
+            android:text="💥 Tap mines to explode all circles and advance"
+            android:textSize="18sp"
+            android:textColor="#555555"
+            android:lineSpacingExtra="4dp"/>
+
+        <TextView
+            android:id="@+id/instruction5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/instruction4"
+            android:layout_marginTop="15dp"
+            android:text="🎁 Bonus points increase with each level"
+            android:textSize="18sp"
+            android:textColor="#555555"
+            android:lineSpacingExtra="4dp"/>
+
+        <TextView
+            android:id="@+id/instruction6"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/instruction5"
+            android:layout_marginTop="15dp"
+            android:text="🏆 Reach as much points as you can!"
+            android:textSize="18sp"
+            android:textColor="#555555"
+            android:lineSpacingExtra="4dp"/>
+
+        <Button
+            android:id="@+id/startButton"
+            android:layout_width="match_parent"
+            android:layout_height="70dp"
+            android:layout_below="@id/instruction6"
+            android:layout_marginTop="50dp"
+            android:layout_marginLeft="20dp"
+            android:layout_marginRight="20dp"
+            android:text="Start"
+            android:textSize="28sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:background="@drawable/button_start"
+            android:elevation="8dp"
+            android:fontFamily="sans-serif-medium"/>
+
+    </RelativeLayout>
+
+</ScrollView>
