@@ -37,6 +37,16 @@ struct Circle {
     float blinkTimer; // for mine blinking effect
 };
 
+struct Brick {
+    float x;
+    float y;
+    float width;
+    float height;
+    float colorR;
+    float colorG;
+    float colorB;
+};
+
 class Game {
 public:
     Game();
@@ -66,11 +76,15 @@ private:
     void setupShaders();
     void renderCircle(const Circle& circle);
     void renderParticle(const Particle& particle);
+    void renderBrick(const Brick& brick);
     void createExplosion(float x, float y, float radius, float r, float g, float b);
+    void createBricks();
+    bool checkBrickCollision(Circle& circle);
     
     // Multiple circles support
     std::vector<Circle> circles;
     std::vector<Particle> particles;
+    std::vector<Brick> bricks;
     
     // Circle properties
     float baseSpeed;

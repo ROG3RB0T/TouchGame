@@ -217,8 +217,15 @@ void Game::resetCircle() {
         }
         
         float angle = distAngle(rng);
-        circle.velocityX = cos(angle) * speed;
-        circle.velocityY = sin(angle) * speed;
+        
+        // From round 31 onwards, reduce speed to half
+        float finalSpeed = speed;
+        if (round >= 31) {
+            finalSpeed = speed * 0.5f;
+        }
+        
+        circle.velocityX = cos(angle) * finalSpeed;
+        circle.velocityY = sin(angle) * finalSpeed;
         
         // Make mine 50% slower than normal circles
         if (circle.isMine) {
@@ -234,8 +241,124 @@ void Game::resetCircle() {
         mineInLastLevel = false;
     }
     
-    LOGI("Circle reset: %d circles, radius=%.1f, speed=%.1f, round=%d", 
-         totalCircles, circleRadius, speed, round);
+    // Create bricks from round 31 onwards
+    if (round >= 31) {
+        createBricks();
+    } else {
+        bricks.clear();
+    }
+    
+    // Calculate final speed for logging
+    float logSpeed = speed;
+    if (round >= 31) {
+        logSpeed = speed * 0.5f;
+    }
+    
+    LOGI("Circle reset: %d circles, radius=%.1f, speed=%.1f, round=%d, bricks=%d", 
+         totalCircles, circleRadius, logSpeed, round, (int)bricks.size());
+}
+
+void Game::createBricks() {
+    bricks.clear();
+    
+    // Random number of bricks between 1 and 5
+    std::uniform_int_distribution<int> brickCountDist(1, 5);
+    int numBricks = brickCountDist(rng);
+    
+    // Random size distributions
+    std::uniform_real_distribution<float> widthDist(0.15f, 0.3f);   // 15% to 30% of screen width
+    std::uniform_real_distribution<float> heightDist(0.04f, 0.08f); // 4% to 8% of screen height
+    
+    // Create random number of bricks with random positions and sizes
+    for (int i = 0; i < numBricks; i++) {
+        Brick brick;
+        
+        // Random size for each brick
+        brick.width = screenWidth * widthDist(rng);
+        brick.height = screenHeight * heightDist(rng);
+        
+        // Ensure valid position ranges
+        float minX = brick.width / 2.0f;
+        float maxX = screenWidth - brick.width / 2.0f;
+        float minY = brick.height / 2.0f;
+        float maxY = screenHeight - brick.height / 2.0f;
+        
+        // Safety check - if brick is too large for screen, adjust position to center
+        if (minX >= maxX) {
+            brick.x = (screenWidth - brick.width) / 2.0f;
+        } else {
+            std::uniform_real_distribution<float> brickDistX(minX, maxX);
+            float centerX = brickDistX(rng);
+            brick.x = centerX - brick.width / 2.0f;
+        }
+        
+        if (minY >= maxY) {
+            brick.y = (screenHeight - brick.height) / 2.0f;
+        } else {
+            std::uniform_real_distribution<float> brickDistY(minY, maxY);
+            float centerY = brickDistY(rng);
+            brick.y = centerY - brick.height / 2.0f;
+        }
+        
+        brick.colorR = 1.0f;
+        brick.colorG = 0.5f;
+        brick.colorB = 0.0f;
+        
+        bricks.push_back(brick);
+    }
+    
+    LOGI("Created %d bricks for this round", numBricks);
+}
+
+bool Game::checkBrickCollision(Circle& circle) {
+    if (bricks.empty()) return false;
+    
+    bool collided = false;
+    
+    // Check collision with all bricks
+    for (const auto& brick : bricks) {
+        // Check if circle overlaps brick (AABB collision)
+        float closestX = std::max(brick.x, std::min(circle.x, brick.x + brick.width));
+        float closestY = std::max(brick.y, std::min(circle.y, brick.y + brick.height));
+        
+        float distX = circle.x - closestX;
+        float distY = circle.y - closestY;
+        float distSquared = distX * distX + distY * distY;
+        
+        if (distSquared < (circle.radius * circle.radius)) {
+            // Calculate overlap on each side
+            float overlapLeft = (circle.x + circle.radius) - brick.x;
+            float overlapRight = (brick.x + brick.width) - (circle.x - circle.radius);
+            float overlapTop = (brick.y + brick.height) - (circle.y - circle.radius);
+            float overlapBottom = (circle.y + circle.radius) - brick.y;
+            
+            // Find which side has minimum penetration
+            float minOverlap = std::min({overlapLeft, overlapRight, overlapTop, overlapBottom});
+            
+            // Bounce based on the side hit
+            if (minOverlap == overlapLeft) {
+                // Hit left side
+                circle.velocityX = -std::abs(circle.velocityX);
+                circle.x = brick.x - circle.radius - 1.0f;
+            } else if (minOverlap == overlapRight) {
+                // Hit right side
+                circle.velocityX = std::abs(circle.velocityX);
+                circle.x = brick.x + brick.width + circle.radius + 1.0f;
+            } else if (minOverlap == overlapTop) {
+                // Hit top side
+                circle.velocityY = std::abs(circle.velocityY);
+                circle.y = brick.y + brick.height + circle.radius + 1.0f;
+            } else {
+                // Hit bottom side
+                circle.velocityY = -std::abs(circle.velocityY);
+                circle.y = brick.y - circle.radius - 1.0f;
+            }
+            
+            collided = true;
+        }
+    }
+    
+    return collided;
 }
 
 void Game::update(float deltaTime) {
@@ -283,6 +406,11 @@ void Game::update(float deltaTime) {
             circle.velocityY = -circle.velocityY;
             circle.y = std::max(circle.radius, std::min(circle.y, screenHeight - circle.radius));
         }
+        
+        // Check collision with bricks
+        if (!bricks.empty()) {
+            checkBrickCollision(circle);
+        }
     }
     
     // Update particles
@@ -327,6 +455,11 @@ void Game::render() {
     
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glDisableVertexAttribArray(gradientPositionLoc);
+    
+    // Render all bricks
+    for (const auto& brick : bricks) {
+        renderBrick(brick);
+    }
     
     // Render all circles
     for (const auto& circle : circles) {
@@ -514,6 +647,137 @@ void Game::renderCircle(const Circle& circle) {
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDrawArrays(GL_TRIANGLE_FAN, 0, highlightSegments + 2);
     glDisable(GL_BLEND);
+    
+    glDisableVertexAttribArray(positionLoc);
+}
+
+void Game::renderBrick(const Brick& brick) {
+    glUseProgram(shaderProgram);
+    
+    // Use same orthographic projection as circles
+    float left = 0.0f;
+    float right = screenWidth;
+    float bottom = screenHeight;
+    float top = 0.0f;
+    float near = -1.0f;
+    float far = 1.0f;
+    
+    float ortho[16] = {
+        2.0f / (right - left), 0.0f, 0.0f, 0.0f,
+        0.0f, 2.0f / (top - bottom), 0.0f, 0.0f,
+        0.0f, 0.0f, -2.0f / (far - near), 0.0f,
+        -(right + left) / (right - left), -(top + bottom) / (top - bottom), -(far + near) / (far - near), 1.0f
+    };
+    glUniformMatrix4fv(mvpLoc, 1, GL_FALSE, ortho);
+    
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glEnableVertexAttribArray(positionLoc);
+    glVertexAttribPointer(positionLoc, 2, GL_FLOAT, GL_FALSE, 0, 0);
+    
+    float bevelWidth = 4.0f;
+    
+    // Main brick body with realistic brick red color
+    float mainBody[8] = {
+        brick.x + bevelWidth, brick.y + bevelWidth,
+        brick.x + brick.width - bevelWidth, brick.y + bevelWidth,
+        brick.x + bevelWidth, brick.y + brick.height - bevelWidth,
+        brick.x + brick.width - bevelWidth, brick.y + brick.height - bevelWidth
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(mainBody), mainBody, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, 0.7f, 0.25f, 0.15f, 1.0f);  // Brick red
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Top bevel - lighter (highlight)
+    float topBevel[8] = {
+        brick.x, brick.y + brick.height - bevelWidth,
+        brick.x + brick.width, brick.y + brick.height - bevelWidth,
+        brick.x + bevelWidth, brick.y + brick.height - bevelWidth * 2,
+        brick.x + brick.width - bevelWidth, brick.y + brick.height - bevelWidth * 2
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(topBevel), topBevel, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, 0.85f, 0.4f, 0.25f, 1.0f);  // Lighter brick
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Left bevel - lighter (highlight)
+    float leftBevel[8] = {
+        brick.x, brick.y + bevelWidth,
+        brick.x + bevelWidth, brick.y + bevelWidth * 2,
+        brick.x, brick.y + brick.height - bevelWidth,
+        brick.x + bevelWidth, brick.y + brick.height - bevelWidth * 2
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(leftBevel), leftBevel, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, 0.8f, 0.32f, 0.2f, 1.0f);  // Medium brick
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Bottom bevel - darker (shadow)
+    float bottomBevel[8] = {
+        brick.x + bevelWidth, brick.y + bevelWidth * 2,
+        brick.x + brick.width - bevelWidth, brick.y + bevelWidth * 2,
+        brick.x, brick.y + bevelWidth,
+        brick.x + brick.width, brick.y + bevelWidth
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(bottomBevel), bottomBevel, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, 0.5f, 0.15f, 0.08f, 1.0f);  // Darker brick
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Right bevel - darker (shadow)
+    float rightBevel[8] = {
+        brick.x + brick.width - bevelWidth, brick.y + bevelWidth * 2,
+        brick.x + brick.width, brick.y + bevelWidth,
+        brick.x + brick.width - bevelWidth, brick.y + brick.height - bevelWidth * 2,
+        brick.x + brick.width, brick.y + brick.height - bevelWidth
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(rightBevel), rightBevel, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, 0.55f, 0.18f, 0.1f, 1.0f);  // Darker brick
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Cement/mortar lines for realism
+    float mortarThickness = 2.0f;
+    float mortarR = 0.8f, mortarG = 0.75f, mortarB = 0.7f;
+    
+    // Top mortar line
+    float topMortar[8] = {
+        brick.x, brick.y + brick.height - mortarThickness,
+        brick.x + brick.width, brick.y + brick.height - mortarThickness,
+        brick.x, brick.y + brick.height,
+        brick.x + brick.width, brick.y + brick.height
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(topMortar), topMortar, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, mortarR, mortarG, mortarB, 1.0f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Bottom mortar line
+    float bottomMortar[8] = {
+        brick.x, brick.y,
+        brick.x + brick.width, brick.y,
+        brick.x, brick.y + mortarThickness,
+        brick.x + brick.width, brick.y + mortarThickness
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(bottomMortar), bottomMortar, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, mortarR, mortarG, mortarB, 1.0f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Left mortar line
+    float leftMortar[8] = {
+        brick.x, brick.y,
+        brick.x + mortarThickness, brick.y,
+        brick.x, brick.y + brick.height,
+        brick.x + mortarThickness, brick.y + brick.height
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(leftMortar), leftMortar, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, mortarR, mortarG, mortarB, 1.0f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    
+    // Right mortar line
+    float rightMortar[8] = {
+        brick.x + brick.width - mortarThickness, brick.y,
+        brick.x + brick.width, brick.y,
+        brick.x + brick.width - mortarThickness, brick.y + brick.height,
+        brick.x + brick.width, brick.y + brick.height
+    };
+    glBufferData(GL_ARRAY_BUFFER, sizeof(rightMortar), rightMortar, GL_DYNAMIC_DRAW);
+    glUniform4f(colorLoc, mortarR, mortarG, mortarB, 1.0f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     
     glDisableVertexAttribArray(positionLoc);
 }
